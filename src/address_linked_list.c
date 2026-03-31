@@ -1,39 +1,8 @@
+#include "address_linked_list.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
-struct Contact {
-    char name[32];
-    char surname[32];
-    char email[64];
-    char number[16];
-};
-
-struct AddressBook {
-    struct Contact contact;
-    struct AddressBook *next;
-};
-
-struct Contact create_contact(char name[], char surname[], char email[], char number[]);
-void print_contact(struct Contact contact);
-void add_contact(struct AddressBook **book, struct Contact contact);
-void load_address_book(struct AddressBook **book, char filename[]);
-void print_address_book(const struct AddressBook *book);
-void delete_address_book(struct AddressBook **book);
-
-int main(void)
-{
-    struct AddressBook *book = NULL;
-    struct Contact contact = create_contact("MyName", "Surname", "this.is.an.email@gmail.com", "+370894587765");
-    add_contact(&book, contact);
-    contact = create_contact("MyName2", "Surname2", "this.is.an.email2@gmail.com", "+370894587765");
-    add_contact(&book, contact);
-    load_address_book(&book, "../address_book.csv");
-    print_address_book(book);
-    delete_address_book(&book);
-
-    return 0;
-}
 
 struct Contact create_contact(char name[], char surname[], char email[], char number[])
 {
@@ -82,8 +51,7 @@ void add_contact(struct AddressBook **book, struct Contact contact)
 
 void load_address_book(struct AddressBook **book, char filename[])
 {
-    printf("\n ---- Load Address Book ----\n");
-
+    // printf("\n ---- Load Address Book ----\n");
     FILE *fp = fopen(filename, "r");
     if (fp == NULL){
         perror(filename);
@@ -102,7 +70,6 @@ void load_address_book(struct AddressBook **book, char filename[])
         }
 
         // printf("BUF: %s", buf);
-
         #define DELIM ","
         char *name = strtok(buf, DELIM);
         char *surname = strtok(NULL, DELIM);
