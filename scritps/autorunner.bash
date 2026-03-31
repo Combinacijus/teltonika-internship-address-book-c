@@ -27,7 +27,7 @@ done
 
 run_test() {
     clear
-    echo "---- Rebuilding ($(date +'%H:%M:%S')) ----"
+    echo "--------------Autorunner Rebuilding ($(date +'%H:%M:%S')) --------------"
 
     gcc "${FILES_C[@]}" \
         -o "$BIN_DIR/$MAIN_FILE" \
@@ -36,14 +36,15 @@ run_test() {
 
     if [[ $? -eq 0 ]]; then
         echo "Build successful. Running:"
-        echo "---------------------------"
+        echo "---------------- Autorunner Build Successful ----------------"
         "$BIN_DIR/$MAIN_FILE"
-        echo "---------------------------"
+        echo "---------------- Autorunner Waiting For Save -----------------"
+
     else
         echo "Build failed."
     fi
 
-    echo "Watching for changes..."
+    # echo "Watching for changes..."
 }
 
 run_test

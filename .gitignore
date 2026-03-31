@@ -1,1 +1,3 @@
 **/autorunner
+bin/**
+.vscode/
