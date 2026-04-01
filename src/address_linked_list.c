@@ -2,9 +2,10 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <linux/limits.h>
 
 
-struct Contact create_contact(char name[], char surname[], char email[], char number[])
+struct Contact create_contact(const char *name, const char *surname, const char *email, const char *number)
 {
     struct Contact contact = {0};
     strncpy(contact.name, name, sizeof(contact.name) - 1);
@@ -19,7 +20,7 @@ struct Contact create_contact(char name[], char surname[], char email[], char nu
     return contact;
 }
 
-void print_contact(struct Contact contact)
+void print_contact(const struct Contact contact)
 {
     printf("Name:    %s\n", contact.name);
     printf("Surname: %s\n", contact.surname);
@@ -27,34 +28,184 @@ void print_contact(struct Contact contact)
     printf("Number:  %s\n", contact.number);
 }
 
-void add_contact(struct AddressNode **book, struct Contact contact)
+void add_contact(struct AddressNode **book, const struct Contact contact)
 {
     struct AddressNode *new_node = malloc(sizeof(struct AddressNode));
-    if (new_node == NULL) {
+    if (!new_node) {
         perror("Address book");
         return;
     }
     new_node->contact = contact;
     new_node->next = NULL;
 
-    if (*book == NULL) {
+    if (!*book) {
         *book = new_node;
         return;
     }
 
     struct AddressNode *head = *book;
-    while (head->next != NULL) {
+    while (head->next) {
         head = head->next;
     }
     head->next = new_node;
 }
 
-void load_address_book(struct AddressNode **book, char filename[])
+void insert_contact(struct AddressNode **book, const int ind, const struct Contact contact)
 {
-    // printf("\n ---- Load Address Book ----\n");
-    FILE *fp = fopen(filename, "r");
-    if (fp == NULL) {
-        perror(filename);
+    struct AddressNode *new_node = malloc(sizeof(struct AddressNode));
+    if (!new_node) {
+        perror("insert_contact()");
+        return;
+    }
+    new_node->contact = contact;
+    new_node->next = NULL;
+
+    if (!*book) {
+        if (ind == 1) {
+            *book = new_node;
+        }
+        return;
+    }
+
+    struct AddressNode *head = *book;
+    struct AddressNode *prev = NULL;
+    int i = 0;
+    while (head || prev) {
+
+        i++;
+        if (i == ind)
+        {
+            if (ind == 1) {
+                new_node->next = head;
+                *book = new_node;
+                printf("---- Insert at %d, NEW ROOT\n", ind);
+                return;
+            } else {
+                new_node->next = head;
+                prev->next = new_node;
+                printf("---- Insert at %d, NEW NODE\n", ind);
+                return;
+            }
+        }
+
+        prev = head;
+        if (head) {
+            head = head->next;
+        }
+    }
+}
+
+void remove_contact(struct AddressNode **book, const int ind)
+{
+    int found = 0;
+    struct AddressNode *head = *book;
+    struct AddressNode *prev = NULL;
+
+    int i = 0;
+    while (head) {
+        struct AddressNode *next = head->next;
+
+        i++;
+        if (i == ind) {
+            if (!prev) {
+                *book = next;
+            } else {
+                prev->next = next;
+            }
+
+            free(head);
+            found = 1;
+            break;
+        }
+        prev = head;
+        head = next;
+    }
+
+    if (!found) {
+        fprintf(stderr, "remove_contact(%d) index out of range\n", ind);
+    }
+}
+
+int get_contact_by_index(struct AddressNode *book, const int ind, struct Contact *contact)
+{
+    if (!book || ind < 1){
+        fprintf(stderr, "Address index out of range (%d out of %d)\n", ind, 0);
+        return 0;
+    }
+
+    struct AddressNode *head = book;
+    int i;
+    for (i = 1; i < ind; i++)
+    {
+        if (head->next) {
+            head = head->next;
+        }else{
+            fflush(stdout);
+            fprintf(stderr, "\nAddress index out of range (%d out of %d)\n", ind, i);
+            return 0;
+        }
+    }
+
+    *contact = head->contact;
+    return 1;
+}
+
+int get_contact_by(const struct AddressNode *book, const char needle[], enum SearchField search_field, struct Contact *contact)
+{
+    if (!book){
+        return 0;
+    }
+
+    if (!needle || strlen(needle) == 0){
+        fprintf(stderr, "Invalid arguments to get_address_by()\n");
+        return 0;
+    }
+
+    const struct AddressNode *head = book;
+    while (head) {
+        const char *haystack = NULL;
+        switch (search_field){
+            case SEARCH_BY_NAME:
+                haystack = head->contact.name;
+                break;
+            case SEARCH_BY_SURNAME:
+                haystack = head->contact.surname;
+                break;
+            case SEARCH_BY_EMAIL:
+                haystack = head->contact.email;
+                break;
+            case SEARCH_BY_NUMBER: 
+                haystack = head->contact.number;
+                break;
+            default:
+                fprintf(stderr, "Invalid search field to get_address_by\n");
+                return 0;
+        }
+
+        if (haystack && strstr(haystack, needle))
+        {
+            *contact = head->contact;
+            return 1;
+        }
+        head = head->next;
+    }
+
+    return 0;
+}
+
+void load_address_book(struct AddressNode **book, const char filename[])
+{
+    char filepath[PATH_MAX];
+    if (filename[0] == '/'){
+        snprintf(filepath, sizeof(filepath), "%s", filename);
+    }else{
+        snprintf(filepath, sizeof(filepath), "%s/%s", getenv("HOME"), filename);
+    }
+
+    printf("\n ---- Load Address Book ----\n");
+    FILE *fp = fopen(filepath, "r");
+    if (!fp) {
+        perror(filepath);
         return;
     }
 
@@ -100,7 +251,7 @@ void print_address_book(const struct AddressNode *book) {
     printf("\n ---- Address Book ----\n");
     int i = 0;
     const struct AddressNode *head = book;
-    while (head != NULL) {
+    while (head) {
         i++;
         struct Contact c = head->contact;
         // Lithaunian letters are 2 bytes which makes padding wrong
@@ -116,65 +267,11 @@ void print_address_book(const struct AddressNode *book) {
 void delete_address_book(struct AddressNode **book)
 {
     struct AddressNode *head = *book;
-    while (head != NULL) {
+    while (head) {
         struct AddressNode *next = head->next;
         free(head);
         head = next;
     }
 
     *book = NULL;
-}
-
-int get_address_by_ind(struct AddressNode *book, int ind, struct Contact *contact)
-{
-    if (!book || ind < 1){
-        fprintf(stderr, "Address index out of range (%d out of %d)\n", ind, 0);
-        return 0;
-    }
-
-    struct AddressNode *head = book;
-    int i;
-    for (i = 1; i < ind; i++)
-    {
-        if (head->next) {
-            head = head->next;
-        }else{
-            fflush(stdout);
-            fprintf(stderr, "\nAddress index out of range (%d out of %d)\n", ind, i);
-            return 0;
-        }
-    }
-
-    // printf("Contact #%d\n", i);
-    // print_contact(head->contact);
-    *contact = head->contact;
-
-    return 1;
-}
-
-int get_address_by_name(struct AddressNode *book, char name[], struct Contact *contact)
-{
-    if (!book){
-        return 0;
-    }
-
-    if (!name || strlen(name) == 0){
-        fprintf(stderr, "Invalid arguments to get_address_by_name\n");
-        return 0;
-    }
-
-    struct AddressNode *head = book;
-    while (head != NULL) {
-        if (head->contact.name)
-        {
-            if (strstr(head->contact.name, name))
-            {
-                *contact = head->contact;
-                return 1;
-            }
-            head = head->next;
-        }
-    }
-
-    return 0;
 }

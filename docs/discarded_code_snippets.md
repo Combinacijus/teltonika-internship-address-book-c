@@ -3,7 +3,7 @@
 void add_contact(struct AddressBook **book, struct Contact *contact)
 {
     struct AddressBook *new_node = malloc(sizeof(struct AddressBook));
-    if (new_node == NULL){
+    if (!new_node){
         perror("Address book");
         return;
     }
@@ -11,7 +11,7 @@ void add_contact(struct AddressBook **book, struct Contact *contact)
     new_node->next = NULL;
 
     struct AddressBook **head = book;
-    while (*head != NULL){
+    while (*head){
         head = &(*head)->next;
     }
     *head = new_node;
