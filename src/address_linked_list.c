@@ -1,4 +1,5 @@
 #include "address_linked_list.h"
+#include "utils.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -18,6 +19,33 @@ struct Contact create_contact(const char *name, const char *surname, const char 
     contact.number[sizeof(contact.number)-1] = '\0';
 
     return contact;
+}
+
+int create_contact_from_input(struct Contact *contact)
+{
+    printf("\n ---- Create Contact From Input ----\n");
+    printf("Enter name: ");
+    safe_fgets(contact->name, sizeof(contact->name), stdin);
+    printf("Enter surname: ");
+    safe_fgets(contact->surname, sizeof(contact->surname), stdin);
+    printf("Enter email: ");
+    safe_fgets(contact->email, sizeof(contact->email), stdin);
+    printf("Enter number: ");
+    safe_fgets(contact->number, sizeof(contact->number), stdin);
+    printf("\n");
+
+    contact->name[strcspn(contact->name, "\n")] = '\0';
+    contact->surname[strcspn(contact->surname, "\n")] = '\0';
+    contact->email[strcspn(contact->email, "\n")] = '\0';
+    contact->number[strcspn(contact->number, "\n")] = '\0';
+
+    if (contact->name[0] == '\0' || contact->surname[0] == '\0' || contact->email[0] == '\0' || contact->number[0] == '\0') {
+        printf("Some fields are empty. Ignoring\n");
+        return 0;
+    }
+
+    print_contact(*contact);
+    return 1;
 }
 
 void print_contact(const struct Contact contact)
@@ -78,12 +106,10 @@ void insert_contact(struct AddressNode **book, const int ind, const struct Conta
             if (ind == 1) {
                 new_node->next = head;
                 *book = new_node;
-                printf("---- Insert at %d, NEW ROOT\n", ind);
                 return;
             } else {
                 new_node->next = head;
                 prev->next = new_node;
-                printf("---- Insert at %d, NEW NODE\n", ind);
                 return;
             }
         }
@@ -150,7 +176,7 @@ int get_contact_by_index(struct AddressNode *book, const int ind, struct Contact
     return 1;
 }
 
-int get_contact_by(const struct AddressNode *book, const char needle[], enum SearchField search_field, struct Contact *contact)
+int get_contact_by(const struct AddressNode *book, const char *needle, enum SearchField search_field, struct Contact *contact)
 {
     if (!book){
         return 0;
@@ -193,8 +219,10 @@ int get_contact_by(const struct AddressNode *book, const char needle[], enum Sea
     return 0;
 }
 
-void load_address_book(struct AddressNode **book, const char filename[])
+void load_address_book(struct AddressNode **book, const char *filename)
 {
+    printf("\n ---- Load Address Book ----\n");
+
     char filepath[PATH_MAX];
     if (filename[0] == '/'){
         snprintf(filepath, sizeof(filepath), "%s", filename);
@@ -202,7 +230,6 @@ void load_address_book(struct AddressNode **book, const char filename[])
         snprintf(filepath, sizeof(filepath), "%s/%s", getenv("HOME"), filename);
     }
 
-    printf("\n ---- Load Address Book ----\n");
     FILE *fp = fopen(filepath, "r");
     if (!fp) {
         perror(filepath);
@@ -211,7 +238,7 @@ void load_address_book(struct AddressNode **book, const char filename[])
 
     char buf[256] = {0};
     int i = 0;
-    while (fgets(buf, sizeof(buf) - 1, fp)) {
+    while (fgets(buf, sizeof(buf), fp)) {
         i++;
 
         if (strchr(buf, '\n') == 0 && !feof(fp)) {
@@ -247,15 +274,42 @@ void load_address_book(struct AddressNode **book, const char filename[])
     fclose(fp);
 }
 
+void save_address_book(const struct AddressNode *book, const char *filename)
+{
+    printf("\n ---- Save Address Book ----\n");
+
+    char filepath[PATH_MAX];
+    if (filename[0] == '/'){
+        snprintf(filepath, sizeof(filepath), "%s", filename);
+    }else{
+        snprintf(filepath, sizeof(filepath), "%s/%s", getenv("HOME"), filename);
+    }
+
+    FILE *fp = fopen(filepath, "w");
+    if (!fp) {
+        perror(filepath);
+        return;
+    }
+
+    const struct AddressNode *head = book;
+    while (head) {
+        const struct Contact *c = &head->contact;
+        fprintf(fp, "%s,%s,%s,%s\n", c->name, c->surname, c->email, c->number);
+        head = head->next;
+    }
+
+    fclose(fp);
+}
+
 void print_address_book(const struct AddressNode *book) {
     printf("\n ---- Address Book ----\n");
     int i = 0;
     const struct AddressNode *head = book;
     while (head) {
         i++;
-        struct Contact c = head->contact;
+        const struct Contact *c = &head->contact;
         // Lithaunian letters are 2 bytes which makes padding wrong
-        printf("%3d. %20s %25s %40s %20s\n", i, c.name, c.surname, c.email, c.number);
+        printf("%3d. %20s %25s %40s %20s\n", i, c->name, c->surname, c->email, c->number);
         head = head->next;
     }
 

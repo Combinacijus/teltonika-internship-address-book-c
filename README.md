@@ -14,5 +14,5 @@ ln -s "$(pwd)/addresses.csv" ~/addresses.csv
 ## Vagrind
 
 ```bash
-gcc -g ./src/address_book.c -o ./bin/address_book ./src/address_linked_list.c -I./include && valgrind --leak-check=yes ./bin/address_book
+gcc -g ./src/address_book.c ./src/address_linked_list.c ./src/utils.c -o ./bin/address_book  -I./include && valgrind --leak-check=yes --track-fds=yes ./bin/address_book
 ```
