@@ -1,8 +1,13 @@
 #include "ui.h"
 #include "utils.h"
+#include "address_book.h"
+#include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
+#include <errno.h>
+#include <limits.h>
 
-int create_contact_from_input(struct Contact *contact)
+int ui_create_contact_from_input(struct Contact *contact)
 {
     printf("\n ---- Create Contact From Input ----\n");
     printf("Enter name: ");
@@ -21,14 +26,14 @@ int create_contact_from_input(struct Contact *contact)
     contact->number[strcspn(contact->number, "\n")] = '\0';
 
     if (!is_contact_valid(contact)) {
-        printf("create_contact_from_input() some fields are empty. Ignoring\n");
+        printf("ui_create_contact_from_input() some fields are empty. Ignoring\n");
         return 0;
     }
 
     return 1;
 }
 
-void print_contact(const struct Contact *contact)
+void ui_print_contact(const struct Contact *contact)
 {
     printf("Name:    %s\n", contact->name);
     printf("Surname: %s\n", contact->surname);
@@ -36,8 +41,7 @@ void print_contact(const struct Contact *contact)
     printf("Number:  %s\n", contact->number);
 }
 
-void print_address_book(const struct AddressNode *book) {
-    printf("\n ---- Address Book ----\n");
+void ui_print_address_book(const struct AddressNode *book) {
     int i = 0;
     const struct AddressNode *head = book;
     while (head) {
@@ -52,3 +56,178 @@ void print_address_book(const struct AddressNode *book) {
         printf("~ Address book is empty ~\n");
     }
 }
+
+void ui_run(struct AddressNode **book, const char *filename)
+{
+    int running = 1;
+    while (running) {
+        ui_print_menu();
+        running = ui_handle_choice(book, filename);
+    }
+}
+
+void ui_print_menu() {
+    printf("\n--------------- ADDRESS BOOK ---------------\n");
+}
+
+int ui_handle_choice(struct AddressNode **book, const char *filename) {
+    printf("[L]ist, Read from [F]ile, [Q]uit\n>");
+    fflush(stdout);
+
+    char c[2] = {0};
+    safe_fgets(c, sizeof(c), stdin);
+    // discard_stdin_line();
+    char cmd = toupper(c[0]);
+    switch (cmd) {
+        case 'A':
+            ui_address_book_add(book);
+            break;
+        case 'F':
+            address_book_load(book, filename);
+            break;
+        case 'I':
+            ui_address_book_insert(book);
+            break;
+        case 'L':
+            ui_print_address_book(*book);
+            break;
+        case 'N':
+            ui_address_book_print_by_selector(*book);
+            break;
+        case 'R':
+            ui_address_book_remove(book);
+            break;
+        case 0:
+        case 'Q':
+            printf("QUIT [%c]\n", cmd);
+            return 0;
+        default:
+            if (isalnum(cmd))
+                printf("Invalid Choice [%c]\n", cmd);
+            else
+                printf("Invalid Choice [%d]\n", (int)cmd);  // if cmd=27 it breaks the terminal
+    }
+
+    return 1;
+}
+
+void ui_address_book_add(struct AddressNode **book)
+{
+    struct Contact c = {0};
+    if (ui_create_contact_from_input(&c))
+    {
+        printf("Contact added\n");
+        ui_print_contact(&c);
+        address_book_add(book, &c);
+    }
+}
+
+void ui_address_book_insert(struct AddressNode **book)
+{
+    int ind = 0;
+    if (ui_read_int_persistent("Insert at #: ", &ind))
+    {
+        struct Contact c = {0};
+        if (ui_create_contact_from_input(&c))
+        {
+            address_book_insert(book, ind, &c);
+            printf("Contact inserted at #%d\n", ind);
+        } else {
+            printf("Invalid contact, discarding!");
+        }
+    } else {
+        printf("Discarded");
+    }
+}
+
+void ui_address_book_remove(struct AddressNode **book)
+{
+    int ind = 0;
+    if (ui_read_int_persistent("Remove address #", &ind))
+        address_book_remove(book, ind);
+}
+
+void ui_address_book_print_by_selector(struct AddressNode *book)
+{
+    printf("Find by: ");
+    for (int i = 0; i < SEARCH_FIELD_COUNT - 1; i++)
+        printf("[%d] %s,  ", i + 1, search_field_str[i]);
+    printf("[%d] %s", SEARCH_FIELD_COUNT, search_field_str[SEARCH_FIELD_COUNT - 1]);
+    printf("\n");
+
+    int cmd;
+    if (ui_read_int_persistent("> ", &cmd))
+    {
+        cmd--;
+        struct Contact contact = {0};
+        char search_str[64] = {0};
+
+        switch (cmd) {
+            case SEARCH_BY_INDEX:
+                ui_address_book_print_by_index(book);
+                printf("**** BY %d, %s\n", cmd + 1, search_field_str[cmd]);
+
+                break;
+            case SEARCH_BY_NAME:
+            case SEARCH_BY_SURNAME:
+            case SEARCH_BY_EMAIL:
+            case SEARCH_BY_NUMBER:
+                printf("Enter search phrase: ");                
+                if (safe_fgets(search_str, sizeof(search_str), stdin))
+                    if (address_book_get_by(book, search_str, cmd, &contact))
+                        ui_print_contact(&contact);
+                break;
+            default:
+                printf("Aborted");
+        }
+    }
+}
+
+void ui_address_book_print_by_index(struct AddressNode *book)
+{
+    int ind;
+    if (ui_read_int_persistent("Print address by index #", &ind))
+    {
+        struct Contact contact = {0};
+        if (address_book_get_by_index(book, ind, &contact))
+            ui_print_contact(&contact);
+        else
+            printf("Contact not found.\n");
+    }
+}
+
+
+int ui_read_int(const char *prompt, int *out)
+{
+    char buf[32];
+
+    printf("%s", prompt);
+
+    if (!fgets(buf, sizeof buf, stdin)) {
+        return -1; // EOF (Ctrl+D)
+    }
+
+    if (sscanf(buf, "%d", out) == 1)
+        return 1;
+
+    return 0;
+}
+
+int ui_read_int_persistent(const char *prompt, int *out)
+{
+    for (;;) {
+        int result = ui_read_int(prompt, out);
+
+        if (result == 1)
+            return 1;
+
+        if (result == -1)
+            return 0;
+
+        printf("Not a number!\n");
+    }
+}
+
+
+
+

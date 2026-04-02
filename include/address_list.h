@@ -9,11 +9,15 @@ struct AddressNode {
 };
 
 enum SearchField {
+    SEARCH_BY_INDEX,
     SEARCH_BY_NAME,
     SEARCH_BY_SURNAME,
     SEARCH_BY_EMAIL,
-    SEARCH_BY_NUMBER
+    SEARCH_BY_NUMBER,
+    SEARCH_FIELD_COUNT
 };
+
+extern const char *search_field_str[SEARCH_FIELD_COUNT];
 
 void list_add(struct AddressNode **book, const struct Contact *contact);
 void list_insert(struct AddressNode **book, const int ind, const struct Contact *contact);

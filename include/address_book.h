@@ -3,7 +3,6 @@
 
 #include "address_list.h"
 
-// // struct Contact create_contact(const char *name, const char *surname, const char *email, const char *number);
 void address_book_add(struct AddressNode **book, const struct Contact *contact);
 void address_book_insert(struct AddressNode **book, const int ind, const struct Contact *contact);
 void address_book_remove(struct AddressNode **book, const int ind);

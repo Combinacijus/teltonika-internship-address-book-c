@@ -3,6 +3,15 @@
 #include <stdio.h>
 #include <string.h>
 
+const char *search_field_str[SEARCH_FIELD_COUNT] = {
+    "Index",
+    "Name",
+    "Surname",
+    "Email",
+    "Number"
+};
+
+
 void list_add(struct AddressNode **book, const struct Contact *contact)
 {
     if (!contact)
@@ -42,7 +51,10 @@ void list_insert(struct AddressNode **book, const int ind, const struct Contact 
     new_node->next = NULL;
 
     if (!*book && ind == 1)
+    {
         *book = new_node;
+        return;
+    }
 
     if (ind == 1) {
         new_node->next = *book;
