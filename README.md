@@ -1,18 +1,18 @@
-## Build
+## Build and run
 
 ```bash
-gcc address_book.c address_linked_list.c -o address_book -I../include && ./address_book
+gcc -g -Wall -Wextra -Werror ./src/main.c ./src/contact.c ./src/address_book.c ./src/address_list.c ./src/ui.c ./src/utils.c -o ./bin/address_book -I./include && ./bin.address_book
 ```
 
 ## Setup
 
 Link csv file to $HOME
 ```bash
-ln -s "$(pwd)/addresses.csv" ~/addresses.csv
+ln -s "$(pwd)/data/addresses.csv" ~/addresses.csv
 ```
 
 ## Vagrind
 
 ```bash
-gcc -g ./src/address_book.c ./src/address_linked_list.c ./src/utils.c -o ./bin/address_book  -I./include && valgrind --leak-check=yes --track-fds=yes ./bin/address_book
+gcc -g -Wall -Wextra -Werror ./src/main.c ./src/contact.c ./src/address_book.c ./src/address_list.c ./src/ui.c ./src/utils.c -o ./bin/address_book -I./include && valgrind --leak-check=yes --track-fds=yes ./bin/address_book
 ```

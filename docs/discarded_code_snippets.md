@@ -2,7 +2,7 @@
 // No special root node case but complex pointers
 void add_contact(struct AddressBook **book, struct Contact *contact)
 {
-    struct AddressBook *new_node = malloc(sizeof(struct AddressBook));
+    struct AddressBook *new_node = malloc(sizeof(struct *new_node));
     if (!new_node){
         perror("Address book");
         return;

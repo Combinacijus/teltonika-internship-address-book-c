@@ -31,7 +31,7 @@ run_test() {
 
     gcc "${FILES_C[@]}" \
         -o "$BIN_DIR/$MAIN_FILE" \
-        -Wall -Wextra -pedantic -Warray-bounds -O2 \
+        -Wall -Wextra -Werror -pedantic -Warray-bounds -O2 \
         -I"$INC_DIR"
 
     if [[ $? -eq 0 ]]; then
