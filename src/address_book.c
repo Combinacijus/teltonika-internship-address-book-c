@@ -1,4 +1,5 @@
 #include "address_book.h"
+#include "rc.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -13,7 +14,9 @@ void address_book_add(struct AddressNode **book, const struct Contact *contact)
         return;
     }
 
-    list_add(book, contact);
+    int ret = list_add(book, contact);
+    if (ret != RC_OK)
+        fprintf(stderr, "Failed to add contact\n");
 }
 
 void address_book_insert(struct AddressNode **book, const int ind, const struct Contact *contact)
@@ -23,22 +26,43 @@ void address_book_insert(struct AddressNode **book, const int ind, const struct 
         return;
     }
 
-    list_insert(book, ind, contact);
+    int ret = list_insert(book, ind, contact);
+    if (ret == RC_OUT_OF_RANGE)
+        fprintf(stderr, "Index out of range list_insert()\n");
+    else if (ret != RC_OK)
+        fprintf(stderr, "Failed to insert contact\n");
 }
 
 void address_book_remove(struct AddressNode **book, const int ind)
 {
-    list_remove(book, ind);
+    int ret = list_remove(book, ind);
+
+    if (ret == RC_OUT_OF_RANGE)
+        fprintf(stderr, "Index out of range list_remove()\n");
+    else if (ret != RC_OK)
+        fprintf(stderr, "Failed to insert contact\n");
 }
 
 int address_book_get_by_index(struct AddressNode *book, const int ind, struct Contact *contact)
 {
-    return list_get_by_index(book, ind, contact);
+    int ret = list_get_by_index(book, ind, contact);
+
+    if (ret == RC_OUT_OF_RANGE)
+        fprintf(stderr, "Index out of range list_get_by_index()\n");
+    else if (ret != RC_OK)
+        fprintf(stderr, "Failed to get contact\n");
+
+    return ret;
 }
 
-int address_book_get_by(const struct AddressNode *book, const char *search_str, enum SearchField search_field, struct Contact *contact)
+int address_book_get_by(const struct AddressNode *book, const char *search_str, enum SearchField search_field, struct AddressNode **book_match)
 {
-    return list_get_by(book, search_str, search_field, contact);
+    int ret = list_get_by(book, search_str, search_field, book_match);
+
+    // if (ret == RC_INVALID_ARG)
+    //     fprintf(stderr, "Invalid args list_get_by\n");
+
+    return ret;
 }
 
 void address_book_load(struct AddressNode **book, const char *filename)

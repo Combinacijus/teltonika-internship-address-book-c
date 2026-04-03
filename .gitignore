@@ -1,3 +1,4 @@
 **/autorunner
 bin/**
 .vscode/
+valgrind_leak_check.log

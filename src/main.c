@@ -10,7 +10,7 @@ int main(void)
 {
     struct AddressNode *book = NULL;
     const char filename[] = "addresses.csv";
-
+    
     signal_state_init();
     address_book_load(&book, filename);
     ui_run(&book, filename);

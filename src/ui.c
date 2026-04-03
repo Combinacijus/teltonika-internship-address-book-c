@@ -2,11 +2,14 @@
 #include "utils.h"
 #include "address_book.h"
 #include "signal_state.h"
+#include "rc.h"
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
 #include <errno.h>
 #include <limits.h>
+
+int book_modified = 0;
 
 void ui_run(struct AddressNode **book, const char *filename)
 {
@@ -23,7 +26,7 @@ void ui_run(struct AddressNode **book, const char *filename)
 
 void ui_exit(struct AddressNode *book, const char *filename)
 {
-    if (ui_prompt_yes_no("Save address book before exiting?"))
+    if (book_modified && ui_prompt_yes_no("Save address book before exiting?"))
         ui_address_book_save(book, filename);
 }
 
@@ -61,11 +64,16 @@ int ui_handle_choice(struct AddressNode **book, const char *filename) {
         case 'V':
             ui_print_address_book(*book);
             break;
-        case '\0':
         case 'Q':
             printf("QUIT [%c]\n", cmd);
             ui_exit(*book, filename);
             return 0;
+        case '\0':
+            if (signal_should_exit()) {
+                ui_exit(*book, filename);
+                return 0;
+            }
+            break;
         default:
             if (signal_should_exit()) {
                 ui_exit(*book, filename);
@@ -104,6 +112,7 @@ int ui_create_contact_from_input(struct Contact *contact)
         return 0;
     }
 
+    book_modified = 1;
     return 1;
 }
 
@@ -138,6 +147,7 @@ void ui_address_book_add(struct AddressNode **book)
         printf("Contact added\n");
         ui_print_contact(&c);
         address_book_add(book, &c);
+        book_modified = 1;
     }
 }
 
@@ -149,6 +159,7 @@ void ui_address_book_insert(struct AddressNode **book)
         if (ui_create_contact_from_input(&c)) {
             address_book_insert(book, ind, &c);
             printf("Contact inserted at #%d\n", ind);
+            book_modified = 1;
         } else {
             printf("Invalid contact, discarding!");
         }
@@ -160,8 +171,10 @@ void ui_address_book_insert(struct AddressNode **book)
 void ui_address_book_remove(struct AddressNode **book)
 {
     int ind = 0;
-    if (ui_read_int_persistent("Remove address #", &ind))
+    if (ui_read_int_persistent("Remove address #", &ind)) {
         address_book_remove(book, ind);
+        book_modified = 1;
+    }
 }
 
 void ui_address_book_print_by_selector(struct AddressNode *book)
@@ -175,14 +188,11 @@ void ui_address_book_print_by_selector(struct AddressNode *book)
     int cmd;
     if (ui_read_int_persistent("> ", &cmd)) {
         cmd--;
-        struct Contact contact = {0};
         char search_str[64] = {0};
 
         switch (cmd) {
             case SEARCH_BY_INDEX:
                 ui_address_book_print_by_index(book);
-                printf("**** BY %d, %s\n", cmd + 1, search_field_str[cmd]);
-
                 break;
             case SEARCH_BY_NAME:
             case SEARCH_BY_SURNAME:
@@ -190,10 +200,12 @@ void ui_address_book_print_by_selector(struct AddressNode *book)
             case SEARCH_BY_NUMBER:
                 printf("%s search phrase:\n> ", search_field_str[cmd]);                
                 if (safe_fgets(search_str, sizeof(search_str), stdin)) {
-                    if (address_book_get_by(book, search_str, cmd, &contact))
-                        ui_print_contact(&contact);
+                    struct AddressNode *book_match = NULL;
+                    if (RC_OK == address_book_get_by(book, search_str, cmd, &book_match))
+                        ui_print_address_book(book_match);
                     else
-                        printf("No contact found\n");
+                        printf("No contacts found\n");
+                    address_book_free(&book_match);
                 }
                 break;
             default:
@@ -208,7 +220,7 @@ void ui_address_book_print_by_index(struct AddressNode *book)
     if (ui_read_int_persistent("Print address by index #", &ind))
     {
         struct Contact contact = {0};
-        if (address_book_get_by_index(book, ind, &contact))
+        if (RC_OK == address_book_get_by_index(book, ind, &contact))
             ui_print_contact(&contact);
         else
             printf("Contact not found.\n");

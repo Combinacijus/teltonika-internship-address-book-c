@@ -1,4 +1,5 @@
 #include "address_list.h"
+#include "rc.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -11,23 +12,21 @@ const char *search_field_str[SEARCH_FIELD_COUNT] = {
     "Number"
 };
 
-
-void list_add(struct AddressNode **book, const struct Contact *contact)
+int list_add(struct AddressNode **book, const struct Contact *contact)
 {
     if (!contact)
-        return;
+        return RC_NULL_PTR;
 
     struct AddressNode *new_node = malloc(sizeof(*new_node));
-    if (!new_node) {
-        perror("Address book");
-        return;
-    }
+    if (!new_node)
+        return RC_NO_MEMORY;
+
     new_node->contact = *contact;
     new_node->next = NULL;
 
     if (!*book) {
         *book = new_node;
-        return;
+        return RC_OK;
     }
 
     struct AddressNode *head = *book;
@@ -35,17 +34,18 @@ void list_add(struct AddressNode **book, const struct Contact *contact)
         head = head->next;
     }
     head->next = new_node;
+
+    return RC_OK;
 }
 
-void list_insert(struct AddressNode **book, const int ind, const struct Contact *contact)
+int list_insert(struct AddressNode **book, const int ind, const struct Contact *contact)
 {
     if (!*book && ind != 1)
-        return;
+        return RC_INVALID_ARG;
 
     struct AddressNode *new_node = malloc(sizeof(*new_node));
     if (!new_node) {
-        perror("list_insert()");
-        return;
+        return RC_NO_MEMORY;
     }
     new_node->contact = *contact;
     new_node->next = NULL;
@@ -53,13 +53,13 @@ void list_insert(struct AddressNode **book, const int ind, const struct Contact 
     if (!*book && ind == 1)
     {
         *book = new_node;
-        return;
+        return RC_OK;
     }
 
     if (ind == 1) {
         new_node->next = *book;
         *book = new_node;
-        return;
+        return RC_OK;
     } 
 
     struct AddressNode *head = *book;
@@ -71,7 +71,7 @@ void list_insert(struct AddressNode **book, const int ind, const struct Contact 
         {
             new_node->next = head;
             prev->next = new_node;
-            return;
+            return RC_OK;
         }
 
         prev = head;
@@ -81,14 +81,14 @@ void list_insert(struct AddressNode **book, const int ind, const struct Contact 
     if (i + 1 == ind) {
         new_node->next = NULL;
         prev->next = new_node;
-        return;
+        return RC_OK;
     } else {
         free(new_node);
-        fprintf(stderr, "Index out of range list_insert() (%d/%d)", ind, i + 1);
+        return RC_OUT_OF_RANGE;
     }
 }
 
-void list_remove(struct AddressNode **book, const int ind)
+int list_remove(struct AddressNode **book, const int ind)
 {
     int found = 0;
     struct AddressNode *head = *book;
@@ -114,17 +114,15 @@ void list_remove(struct AddressNode **book, const int ind)
         head = next;
     }
 
-    if (!found) {
-        fprintf(stderr, "list_remove(%d) index out of range\n", ind);
-    }
+    if (!found)
+        return RC_OUT_OF_RANGE;
+    return RC_OK;
 }
 
 int list_get_by_index(struct AddressNode *book, const int ind, struct Contact *contact)
 {
-    if (!book || ind < 1){
-        fprintf(stderr, "Address index out of range (%d out of %d)\n", ind, 0);
-        return 0;
-    }
+    if (!book || ind < 1)
+        return RC_OUT_OF_RANGE;
 
     struct AddressNode *head = book;
     int i;
@@ -134,25 +132,23 @@ int list_get_by_index(struct AddressNode *book, const int ind, struct Contact *c
             head = head->next;
         }else{
             fflush(stdout);
-            fprintf(stderr, "\nAddress index out of range (%d out of %d)\n", ind, i);
-            return 0;
+            return RC_OUT_OF_RANGE;
         }
     }
 
     *contact = head->contact;
-    return 1;
+    return RC_OK;
 }
 
-int list_get_by(const struct AddressNode *book, const char *search_str, enum SearchField search_field, struct Contact *contact)
+int list_get_by(const struct AddressNode *book, const char *search_str, enum SearchField search_field, struct AddressNode **book_match)
 {
-    if (!book){
-        return 0;
-    }
+    int found = 0;
 
-    if (!search_str || strlen(search_str) == 0){
-        fprintf(stderr, "Invalid arguments to get_address_by()\n");
-        return 0;
-    }
+    if (!book)
+        return RC_OUT_OF_RANGE;
+
+    if (!search_str || strlen(search_str) == 0)
+        return RC_INVALID_ARG;
 
     const struct AddressNode *head = book;
     while (head) {
@@ -171,19 +167,21 @@ int list_get_by(const struct AddressNode *book, const char *search_str, enum Sea
                 str = head->contact.number;
                 break;
             default:
-                fprintf(stderr, "Invalid search field to get_address_by\n");
-                return 0;
+                return RC_INVALID_ARG;
         }
 
         if (str && strstr(str, search_str))
         {
-            *contact = head->contact;
-            return 1;
+            list_add(book_match, &head->contact);
+            found = 1;
         }
         head = head->next;
     }
 
-    return 0;
+    if (found)
+        return RC_OK;
+    else
+        return RC_NOT_FOUND;
 }
 
 void list_free(struct AddressNode **book)
@@ -194,6 +192,5 @@ void list_free(struct AddressNode **book)
         free(head);
         head = next;
     }
-
     *book = NULL;
 }

@@ -3,8 +3,6 @@
 #include "contact.h"
 #include "address_list.h"
 
-
-
 void ui_run(struct AddressNode **book, const char *filename);
 void ui_exit(struct AddressNode *book, const char *filename);
 void ui_print_menu();
