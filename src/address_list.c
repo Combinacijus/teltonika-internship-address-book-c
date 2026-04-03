@@ -143,39 +143,39 @@ int list_get_by_index(struct AddressNode *book, const int ind, struct Contact *c
     return 1;
 }
 
-int list_get_by(const struct AddressNode *book, const char *needle, enum SearchField search_field, struct Contact *contact)
+int list_get_by(const struct AddressNode *book, const char *search_str, enum SearchField search_field, struct Contact *contact)
 {
     if (!book){
         return 0;
     }
 
-    if (!needle || strlen(needle) == 0){
+    if (!search_str || strlen(search_str) == 0){
         fprintf(stderr, "Invalid arguments to get_address_by()\n");
         return 0;
     }
 
     const struct AddressNode *head = book;
     while (head) {
-        const char *haystack = NULL;
+        const char *str = NULL;
         switch (search_field){
             case SEARCH_BY_NAME:
-                haystack = head->contact.name;
+                str = head->contact.name;
                 break;
             case SEARCH_BY_SURNAME:
-                haystack = head->contact.surname;
+                str = head->contact.surname;
                 break;
             case SEARCH_BY_EMAIL:
-                haystack = head->contact.email;
+                str = head->contact.email;
                 break;
             case SEARCH_BY_NUMBER: 
-                haystack = head->contact.number;
+                str = head->contact.number;
                 break;
             default:
                 fprintf(stderr, "Invalid search field to get_address_by\n");
                 return 0;
         }
 
-        if (haystack && strstr(haystack, needle))
+        if (str && strstr(str, search_str))
         {
             *contact = head->contact;
             return 1;

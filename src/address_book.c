@@ -34,15 +34,13 @@ int address_book_get_by_index(struct AddressNode *book, const int ind, struct Co
     return list_get_by_index(book, ind, contact);
 }
 
-int address_book_get_by(const struct AddressNode *book, const char *needle, enum SearchField search_field, struct Contact *contact)
+int address_book_get_by(const struct AddressNode *book, const char *search_str, enum SearchField search_field, struct Contact *contact)
 {
-    return list_get_by(book, needle, search_field, contact);
+    return list_get_by(book, search_str, search_field, contact);
 }
 
 void address_book_load(struct AddressNode **book, const char *filename)
 {
-    printf("\n ---- Load Address Book ----\n");
-
     char filepath[PATH_MAX];
     if (filename[0] == '/'){
         snprintf(filepath, sizeof(filepath), "%s", filename);
@@ -90,14 +88,14 @@ void address_book_load(struct AddressNode **book, const char *filename)
             break;
         }
     }
+
+    printf("Address Book Loaded %s\n", filepath);
         
     fclose(fp);
 }
 
 void address_book_save(const struct AddressNode *book, const char *filename)
 {
-    printf("\n ---- Save Address Book ----\n");
-
     char filepath[PATH_MAX];
     if (filename[0] == '/'){
         snprintf(filepath, sizeof(filepath), "%s", filename);
@@ -117,6 +115,8 @@ void address_book_save(const struct AddressNode *book, const char *filename)
         fprintf(fp, "%s,%s,%s,%s\n", c->name, c->surname, c->email, c->number);
         head = head->next;
     }
+
+    printf("Address Book Saved %s\n", filepath);
 
     fclose(fp);
 }

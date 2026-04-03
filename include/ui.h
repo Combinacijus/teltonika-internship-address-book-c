@@ -15,8 +15,11 @@ void ui_address_book_insert(struct AddressNode **book);
 void ui_address_book_remove(struct AddressNode **book);
 void ui_address_book_print_by_selector(struct AddressNode *book);
 void ui_address_book_print_by_index(struct AddressNode *book);
+void ui_address_book_load(struct AddressNode **book, const char *filename);
+void ui_address_book_save(struct AddressNode *book, const char *filename);
 
 int ui_read_int(const char *prompt, int *out);
 int ui_read_int_persistent(const char *prompt, int *out);
+int ui_prompt_yes_no();
 
 #endif // UI_H
