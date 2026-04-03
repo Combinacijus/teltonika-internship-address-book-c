@@ -2,7 +2,9 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
-#include <linux/limits.h>
+#include <limits.h>
+
+static const char *CSV_DELIM = ",";
 
 void address_book_add(struct AddressNode **book, const struct Contact *contact)
 {
@@ -42,7 +44,7 @@ int address_book_get_by(const struct AddressNode *book, const char *search_str, 
 void address_book_load(struct AddressNode **book, const char *filename)
 {
     char filepath[PATH_MAX];
-    if (filename[0] == '/'){
+    if (filename[0] == '/' || !getenv("HOME")){
         snprintf(filepath, sizeof(filepath), "%s", filename);
     }else{
         snprintf(filepath, sizeof(filepath), "%s/%s", getenv("HOME"), filename);
@@ -59,18 +61,18 @@ void address_book_load(struct AddressNode **book, const char *filename)
     while (fgets(buf, sizeof(buf), fp)) {
         i++;
 
-        if (strchr(buf, '\n') == 0 && !feof(fp)) {
-            while (getc(fp) != '\n');
+        if (!strchr(buf, '\n')) {
+            int ch;
+            while ((ch = getc(fp)) != '\n' && ch != EOF);
             fprintf(stderr, "Failed to read csv line #%d\n", i);
             continue;
         }
 
         // printf("BUF: %s", buf);
-        #define DELIM ","
-        char *name = strtok(buf, DELIM);
-        char *surname = strtok(NULL, DELIM);
-        char *email = strtok(NULL, DELIM);
-        char *number = strtok(NULL, DELIM);
+        char *name = strtok(buf, CSV_DELIM);
+        char *surname = strtok(NULL, CSV_DELIM);
+        char *email = strtok(NULL, CSV_DELIM);
+        char *number = strtok(NULL, CSV_DELIM);
 
         if (number) {
             number[strcspn(number, "\n")] = 0;
@@ -97,7 +99,7 @@ void address_book_load(struct AddressNode **book, const char *filename)
 void address_book_save(const struct AddressNode *book, const char *filename)
 {
     char filepath[PATH_MAX];
-    if (filename[0] == '/'){
+    if (filename[0] == '/' || !getenv("HOME")){
         snprintf(filepath, sizeof(filepath), "%s", filename);
     }else{
         snprintf(filepath, sizeof(filepath), "%s/%s", getenv("HOME"), filename);

@@ -1,11 +1,85 @@
 #include "ui.h"
 #include "utils.h"
 #include "address_book.h"
+#include "signal_state.h"
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
 #include <errno.h>
 #include <limits.h>
+
+void ui_run(struct AddressNode **book, const char *filename)
+{
+    int running = 1;
+    while (running) {
+        if (signal_should_exit()) {
+            ui_exit(*book, filename);
+            break;
+        }
+        ui_print_menu();
+        running = ui_handle_choice(book, filename);
+    }
+}
+
+void ui_exit(struct AddressNode *book, const char *filename)
+{
+    if (ui_prompt_yes_no("Save address book before exiting?"))
+        ui_address_book_save(book, filename);
+}
+
+void ui_print_menu() {
+    printf("\n---------------------- ADDRESS BOOK ----------------------\n");
+}
+
+int ui_handle_choice(struct AddressNode **book, const char *filename) {
+    printf("[A]dd [I]nsert [R]emove [F]ind [L]oad [S]ave [V]iew [Q]uit\n> ");
+    fflush(stdout);
+
+    char c[2] = {0};
+    safe_fgets(c, sizeof(c), stdin);
+    // discard_stdin_line();
+    char cmd = toupper(c[0]);
+    switch (cmd) {
+        case 'A':
+            ui_address_book_add(book);
+            break;
+        case 'F':
+            ui_address_book_print_by_selector(*book);
+            break;
+        case 'I':
+            ui_address_book_insert(book);
+            break;
+        case 'L':
+            ui_address_book_load(book, filename);
+            break;
+        case 'R':
+            ui_address_book_remove(book);
+            break;
+        case 'S':
+            ui_address_book_save(*book, filename);
+            break;
+        case 'V':
+            ui_print_address_book(*book);
+            break;
+        case '\0':
+        case 'Q':
+            printf("QUIT [%c]\n", cmd);
+            ui_exit(*book, filename);
+            return 0;
+        default:
+            if (signal_should_exit()) {
+                ui_exit(*book, filename);
+                return 0;
+            } else {
+                if (isalnum(cmd))
+                    printf("Invalid Choice [%c]\n", cmd);
+                else
+                    printf("Invalid Choice [%d]\n", (int)cmd);  // if cmd=27 it breaks the terminal
+            }
+    }
+
+    return 1;
+}
 
 int ui_create_contact_from_input(struct Contact *contact)
 {
@@ -55,63 +129,6 @@ void ui_print_address_book(const struct AddressNode *book) {
     if (i == 0) {
         printf("~ Address book is empty ~\n");
     }
-}
-
-void ui_run(struct AddressNode **book, const char *filename)
-{
-    int running = 1;
-    while (running) {
-        ui_print_menu();
-        running = ui_handle_choice(book, filename);
-    }
-}
-
-void ui_print_menu() {
-    printf("\n---------------------- ADDRESS BOOK ----------------------\n");
-}
-
-int ui_handle_choice(struct AddressNode **book, const char *filename) {
-    printf("[A]dd [I]nsert [R]emove [F]ind [L]oad [S]ave [V]iew [Q]uit\n> ");
-    fflush(stdout);
-
-    char c[2] = {0};
-    safe_fgets(c, sizeof(c), stdin);
-    // discard_stdin_line();
-    char cmd = toupper(c[0]);
-    switch (cmd) {
-        case 'A':
-            ui_address_book_add(book);
-            break;
-        case 'F':
-            ui_address_book_print_by_selector(*book);
-            break;
-        case 'I':
-            ui_address_book_insert(book);
-            break;
-        case 'L':
-            ui_address_book_load(book, filename);
-            break;
-        case 'R':
-            ui_address_book_remove(book);
-            break;
-        case 'S':
-            ui_address_book_save(*book, filename);
-            break;
-        case 'V':
-            ui_print_address_book(*book);
-            break;
-        case '\0':
-        case 'Q':
-            printf("QUIT [%c]\n", cmd);
-            return 0;
-        default:
-            if (isalnum(cmd))
-                printf("Invalid Choice [%c]\n", cmd);
-            else
-                printf("Invalid Choice [%d]\n", (int)cmd);  // if cmd=27 it breaks the terminal
-    }
-
-    return 1;
 }
 
 void ui_address_book_add(struct AddressNode **book)
@@ -253,15 +270,18 @@ int ui_read_int_persistent(const char *prompt, int *out)
 int ui_prompt_yes_no(const char *prompt)
 {
     char buf[16];
-    printf("%s [Y/N]: ", prompt);
 
-    if (!fgets(buf, sizeof buf, stdin)) // EOF (Ctrl+D)
+    for (;;) {
+        printf("%s [Y/N]: ", prompt);
+        
+        if (!fgets(buf, sizeof buf, stdin)) // EOF (Ctrl+D)
         return 0;
         
-    if (toupper(buf[0]) == 'Y')
+        if (toupper(buf[0]) == 'Y')
         return 1;
-
+        
+        if (toupper(buf[0]) == 'N')
+        return 0;
+    }
     return 0;
 }
-
-

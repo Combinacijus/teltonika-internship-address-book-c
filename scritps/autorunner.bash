@@ -6,7 +6,21 @@ SRC_DIR="$PROJECT_ROOT/src"
 INC_DIR="$PROJECT_ROOT/include"
 BIN_DIR="$PROJECT_ROOT/bin"
 
-MAIN_FILE="address_book"   # main.c should be src/address_book.c
+MAIN_FILE="main"
+
+# Options
+NO_WERROR=0
+while getopts "n" opt; do
+    case "$opt" in
+        n) NO_WERROR=1 ;;
+    esac
+done
+
+WARN_FLAGS="-Wall -Wextra -pedantic -Warray-bounds"
+if [[ $NO_WERROR -eq 0 ]]; then
+    WARN_FLAGS="$WARN_FLAGS -Werror"
+fi
+
 
 mkdir -p "$BIN_DIR"
 
@@ -31,7 +45,7 @@ run_test() {
 
     gcc "${FILES_C[@]}" \
         -o "$BIN_DIR/$MAIN_FILE" \
-        -Wall -Wextra -Werror -pedantic -Warray-bounds -O2 \
+        $WARN_FLAGS -O2 \
         -I"$INC_DIR"
 
     if [[ $? -eq 0 ]]; then

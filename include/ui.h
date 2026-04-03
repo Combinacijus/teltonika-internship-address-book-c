@@ -3,13 +3,17 @@
 #include "contact.h"
 #include "address_list.h"
 
+
+
+void ui_run(struct AddressNode **book, const char *filename);
+void ui_exit(struct AddressNode *book, const char *filename);
+void ui_print_menu();
+int ui_handle_choice(struct AddressNode **book, const char *filename);
+
 int ui_create_contact_from_input(struct Contact *contact);
 void ui_print_contact(const struct Contact *contact);
 void ui_print_address_book(const struct AddressNode *book);
 
-void ui_run(struct AddressNode **book, const char *filename);
-void ui_print_menu();
-int ui_handle_choice(struct AddressNode **book, const char *filename);
 void ui_address_book_add(struct AddressNode **book);
 void ui_address_book_insert(struct AddressNode **book);
 void ui_address_book_remove(struct AddressNode **book);
