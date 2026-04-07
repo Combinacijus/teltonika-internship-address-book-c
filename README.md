@@ -7,13 +7,13 @@ ln -s "$(pwd)/data/addresses.csv" ~/addresses.csv
 ## Build and run
 
 ```bash
-gcc -g -Wall -Wextra -Werror ./src/main.c ./src/contact.c ./src/address_book.c ./src/address_list.c ./src/ui.c ./src/signal_state.c ./src/utils.c -o ./bin/main -I./include && ./bin/main
+make all && ./bin/addressbook
 ```
 
 ## Vagrind
 
 ```bash
-gcc -g -Wall -Wextra -Werror ./src/main.c ./src/contact.c ./src/address_book.c ./src/address_list.c ./src/ui.c ./src/signal_state.c ./src/utils.c -o ./bin/main -I./include && valgrind --leak-check=full --track-fds=yes ./bin/main
+make all && valgrind --leak-check=full --track-fds=yes ./bin/addressbook
 ```
 
 ## Signals

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-BIN=./bin/main
+BIN=./bin/addressbook
 TMP=valgrind_leak_check.log
 
 # SIGS=(
@@ -24,8 +24,7 @@ TIMEOUTS=()
 echo "=== Running signal leak tests ==="
 echo
 
-#                 -Werror
-gcc -g -Wall -Wextra ./src/main.c ./src/contact.c ./src/address_book.c ./src/address_list.c ./src/ui.c ./src/signal_state.c ./src/utils.c -o ./bin/main -I./include
+make all
 
 for sig in "${SIGS[@]}"; do
     sig_num=$(kill -l "$sig" 2>/dev/null)

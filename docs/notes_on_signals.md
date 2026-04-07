@@ -3,7 +3,7 @@
 ```
 Name      Num  Default            Description                  Suggestion
 
-✅ HANDLE graceful exit
+✅ HANDLE (graceful exit)
 SIGHUP     1   (Terminate)        Reload config / terminal hangup
 SIGINT     2   (Terminate)        Ctrl+C, user interrupt
 SIGQUIT    3   (Core dump)        Quit + core dump (handling prevents core dump)
@@ -13,11 +13,11 @@ SIGPWR     30  (Terminate)        Power failure warning
 ✅ HANDLE or IGNORE (graceful exit or ignore)
 SIGPIPE    13  (Terminate)        Broken pipe (often ignored)
 
-✅ IGNORE (if not used else handle)
+✅ IGNORE or HANDLE (ignore if not used else handle)
 SIGUSR1    10  (Terminate)        User-defined signal 1
 SIGUSR2    12  (Terminate)        User-defined signal 2
 
-✅ IGNORED by default (skip)
+✅ SKIP (ignored by default, can be handled if needed)
 SIGCHLD    17  (Ignore)           Child process exited
 SIGURG     23  (Ignore)           Out-of-band socket data
 SIGWINCH   28  (Ignore)           Terminal window resized

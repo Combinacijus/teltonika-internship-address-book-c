@@ -6,7 +6,7 @@ SRC_DIR="$PROJECT_ROOT/src"
 INC_DIR="$PROJECT_ROOT/include"
 BIN_DIR="$PROJECT_ROOT/bin"
 
-MAIN_FILE="main"
+MAIN_EXEC="addressbook"
 
 # Options
 NO_WERROR=0
@@ -44,14 +44,14 @@ run_test() {
     echo "--------------Autorunner Rebuilding ($(date +'%H:%M:%S')) --------------"
 
     gcc "${FILES_C[@]}" \
-        -o "$BIN_DIR/$MAIN_FILE" \
+        -o "$BIN_DIR/$MAIN_EXEC" \
         $WARN_FLAGS -O2 \
         -I"$INC_DIR"
 
     if [[ $? -eq 0 ]]; then
         echo "Build successful. Running:"
         echo "---------------- Autorunner Build Successful ----------------"
-        "$BIN_DIR/$MAIN_FILE"
+        "$BIN_DIR/$MAIN_EXEC"
         echo "---------------- Autorunner Waiting For Save -----------------"
 
     else
