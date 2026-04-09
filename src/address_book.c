@@ -1,5 +1,5 @@
 #include "address_book.h"
-#include "rc.h"
+#include <errno.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -7,66 +7,102 @@
 
 static const char *CSV_DELIM = ",";
 
-void address_book_add(struct AddressNode **book, const struct Contact *contact)
+const char *search_field_str[SEARCH_FIELD_COUNT] = {
+    "Index",
+    "Name",
+    "Surname",
+    "Email",
+    "Number"
+};
+
+int address_book_add(struct AddressNode **book, const struct Contact *contact)
 {
     if (!is_contact_valid(contact)) {
-        fprintf(stderr, "Invalid contact address_book_add()\n");
-        return;
+        errno = EINVAL;
+        return -1;
     }
-
-    int ret = list_add(book, contact);
-    if (ret != RC_OK)
-        fprintf(stderr, "Failed to add contact\n");
+    return list_add(book, contact);
 }
 
-void address_book_insert(struct AddressNode **book, const int ind, const struct Contact *contact)
+int address_book_insert(struct AddressNode **book, int ind,
+                        const struct Contact *contact)
 {
     if (!is_contact_valid(contact)) {
-        fprintf(stderr, "Invalid contact address_book_insert()\n");
-        return;
+        errno = EINVAL;
+        return -1;
     }
 
-    int ret = list_insert(book, ind, contact);
-    if (ret == RC_OUT_OF_RANGE)
-        fprintf(stderr, "Index out of range list_insert()\n");
-    else if (ret != RC_OK)
-        fprintf(stderr, "Failed to insert contact\n");
+    return list_insert(book, ind, contact);
 }
 
-void address_book_remove(struct AddressNode **book, const int ind)
+int address_book_remove(struct AddressNode **book, const int ind)
 {
-    int ret = list_remove(book, ind);
-
-    if (ret == RC_OUT_OF_RANGE)
-        fprintf(stderr, "Index out of range list_remove()\n");
-    else if (ret != RC_OK)
-        fprintf(stderr, "Failed to insert contact\n");
+    return list_remove(book, ind);
 }
 
 int address_book_get_by_index(struct AddressNode *book, const int ind, struct Contact *contact)
 {
-    int ret = list_get_by_index(book, ind, contact);
-
-    if (ret == RC_OUT_OF_RANGE)
-        fprintf(stderr, "Index out of range list_get_by_index()\n");
-    else if (ret != RC_OK)
-        fprintf(stderr, "Failed to get contact\n");
-
-    return ret;
+    return list_get_by_index(book, ind, contact);
 }
 
 int address_book_get_by(const struct AddressNode *book, const char *search_str, enum SearchField search_field, struct AddressNode **book_match)
 {
-    int ret = list_get_by(book, search_str, search_field, book_match);
+    int found = 0;
 
-    // if (ret == RC_INVALID_ARG)
-    //     fprintf(stderr, "Invalid args list_get_by\n");
+    if (!book) {
+        errno = ERANGE;
+        return -1;
+    }
 
-    return ret;
+    if (!search_str || strlen(search_str) == 0) {
+        errno = EINVAL;
+        return -1;
+    }
+
+    const struct AddressNode *head = book;
+    while (head) {
+        const char *str = NULL;
+        switch (search_field){
+            case SEARCH_BY_NAME:
+                str = head->contact.name;
+                break;
+            case SEARCH_BY_SURNAME:
+                str = head->contact.surname;
+                break;
+            case SEARCH_BY_EMAIL:
+                str = head->contact.email;
+                break;
+            case SEARCH_BY_NUMBER: 
+                str = head->contact.number;
+                break;
+            default:
+                errno = EINVAL;
+                return -1;
+        }
+
+        if (str && strstr(str, search_str))
+        {
+            list_add(book_match, &head->contact);
+            found = 1;
+        }
+        head = head->next;
+    }
+
+    if (found) {
+        return 0;
+    } else {
+        errno = ENOENT;
+        return -1;
+    }
 }
 
-void address_book_load(struct AddressNode **book, const char *filename)
+int address_book_load(struct AddressNode **book, const char *filename)
 {
+    if (!book || !filename) {
+        errno = EINVAL;
+        return -1;
+    }
+
     char filepath[PATH_MAX];
     if (filename[0] == '/' || !getenv("HOME")){
         snprintf(filepath, sizeof(filepath), "%s", filename);
@@ -77,7 +113,7 @@ void address_book_load(struct AddressNode **book, const char *filename)
     FILE *fp = fopen(filepath, "r");
     if (!fp) {
         perror(filepath);
-        return;
+        return -1;
     }
 
     char buf[256] = {0};
@@ -108,7 +144,11 @@ void address_book_load(struct AddressNode **book, const char *filename)
         }
 
         struct Contact c = create_contact(name, surname, email, number);
-        list_add(book, &c);
+
+        if (address_book_add(book, &c) < 0) {
+            fclose(fp);
+            return -1;
+        }
 
         if (feof(fp)) {
             break;
@@ -116,12 +156,17 @@ void address_book_load(struct AddressNode **book, const char *filename)
     }
 
     printf("Address Book Loaded %s\n", filepath);
-        
     fclose(fp);
+    return 0;
 }
 
-void address_book_save(const struct AddressNode *book, const char *filename)
+int address_book_save(const struct AddressNode *book, const char *filename)
 {
+    if (!filename) {
+        errno = EINVAL;
+        return -1;
+    }
+
     char filepath[PATH_MAX];
     if (filename[0] == '/' || !getenv("HOME")){
         snprintf(filepath, sizeof(filepath), "%s", filename);
@@ -132,7 +177,7 @@ void address_book_save(const struct AddressNode *book, const char *filename)
     FILE *fp = fopen(filepath, "w");
     if (!fp) {
         perror(filepath);
-        return;
+        return -1;
     }
 
     const struct AddressNode *head = book;
@@ -143,8 +188,8 @@ void address_book_save(const struct AddressNode *book, const char *filename)
     }
 
     printf("Address Book Saved %s\n", filepath);
-
     fclose(fp);
+    return 0;
 }
 
 void address_book_free(struct AddressNode **book)

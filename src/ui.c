@@ -2,7 +2,6 @@
 #include "utils.h"
 #include "address_book.h"
 #include "signal_state.h"
-#include "rc.h"
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
@@ -201,7 +200,7 @@ void ui_address_book_print_by_selector(struct AddressNode *book)
                 printf("%s search phrase:\n> ", search_field_str[cmd]);                
                 if (safe_fgets(search_str, sizeof(search_str), stdin)) {
                     struct AddressNode *book_match = NULL;
-                    if (RC_OK == address_book_get_by(book, search_str, cmd, &book_match))
+                    if (address_book_get_by(book, search_str, cmd, &book_match) == 0)
                         ui_print_address_book(book_match);
                     else
                         printf("No contacts found\n");
@@ -220,7 +219,7 @@ void ui_address_book_print_by_index(struct AddressNode *book)
     if (ui_read_int_persistent("Print address by index #", &ind))
     {
         struct Contact contact = {0};
-        if (RC_OK == address_book_get_by_index(book, ind, &contact))
+        if (address_book_get_by_index(book, ind, &contact) == 0)
             ui_print_contact(&contact);
         else
             printf("Contact not found.\n");
