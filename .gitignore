@@ -1,5 +1,9 @@
 **/autorunner
-bin/**
-build/**
+build/
 .vscode/
+
+*.o
+*.so
+*.d
+
 valgrind_leak_check.log

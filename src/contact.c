@@ -14,16 +14,6 @@ int is_contact_valid(const struct Contact *contact)
         return 0;
     }
 
-    // if (!strchr(contact->email, '@'))
-    //         return 0;
-
-    // for (const char *p = contact->number; *p; ++p) {
-    // if (!isdigit((unsigned char)*p) &&
-    //     *p != '+' &&
-    //     *p != ' ')
-    //     return 0;
-    // }
-
     return 1;
 }
 

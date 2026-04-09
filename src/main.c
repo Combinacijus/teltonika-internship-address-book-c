@@ -8,13 +8,14 @@
 
 int main(void)
 {
-    struct AddressNode *book = NULL;
     const char filename[] = "addresses.csv";
+    struct AddressList *book = address_book_create();
     
     signal_state_init();
-    address_book_load(&book, filename);
-    ui_run(&book, filename);
-    address_book_free(&book);
+    address_book_load(book, filename);
+    ui_run(book, filename);
+
+    address_book_destroy(&book);
 
     return 0;
 }

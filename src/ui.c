@@ -10,12 +10,12 @@
 
 int book_modified = 0;
 
-void ui_run(struct AddressNode **book, const char *filename)
+void ui_run(struct AddressList *book, const char *filename)
 {
     int running = 1;
     while (running) {
         if (signal_should_exit()) {
-            ui_exit(*book, filename);
+            ui_exit(book, filename);
             break;
         }
         ui_print_menu();
@@ -23,9 +23,9 @@ void ui_run(struct AddressNode **book, const char *filename)
     }
 }
 
-void ui_exit(struct AddressNode *book, const char *filename)
+void ui_exit(struct AddressList *book, const char *filename)
 {
-    if (book_modified && ui_prompt_yes_no("Save address book before exiting?"))
+    if (book_modified && ui_prompt_yes_no("Save address list before exiting?"))
         ui_address_book_save(book, filename);
 }
 
@@ -33,7 +33,7 @@ void ui_print_menu() {
     printf("\n---------------------- ADDRESS BOOK ----------------------\n");
 }
 
-int ui_handle_choice(struct AddressNode **book, const char *filename) {
+int ui_handle_choice(struct AddressList *book, const char *filename) {
     printf("[A]dd [I]nsert [R]emove [F]ind [L]oad [S]ave [V]iew [Q]uit\n> ");
     fflush(stdout);
 
@@ -46,7 +46,7 @@ int ui_handle_choice(struct AddressNode **book, const char *filename) {
             ui_address_book_add(book);
             break;
         case 'F':
-            ui_address_book_print_by_selector(*book);
+            ui_address_book_print_by_selector(book);
             break;
         case 'I':
             ui_address_book_insert(book);
@@ -58,24 +58,24 @@ int ui_handle_choice(struct AddressNode **book, const char *filename) {
             ui_address_book_remove(book);
             break;
         case 'S':
-            ui_address_book_save(*book, filename);
+            ui_address_book_save(book, filename);
             break;
         case 'V':
-            ui_print_address_book(*book);
+            ui_print_address_book(book);
             break;
         case 'Q':
             printf("QUIT [%c]\n", cmd);
-            ui_exit(*book, filename);
+            ui_exit(book, filename);
             return 0;
         case '\0':
             if (signal_should_exit()) {
-                ui_exit(*book, filename);
+                ui_exit(book, filename);
                 return 0;
             }
             break;
         default:
             if (signal_should_exit()) {
-                ui_exit(*book, filename);
+                ui_exit(book, filename);
                 return 0;
             } else {
                 if (isalnum(cmd))
@@ -123,22 +123,22 @@ void ui_print_contact(const struct Contact *contact)
     printf("Number:  %s\n", contact->number);
 }
 
-void ui_print_address_book(const struct AddressNode *book) {
-    int n = list_size(book);
-    printf("n = %d\n", n);
+void ui_print_address_book(const struct AddressList *book) {
+    size_t n = address_list_size(book);
+    printf("n = %lu\n", n);
 
-    for (int i = 1; i <= n; i++) {
+    for (size_t i = 1; i <= n; i++) {
         struct Contact c;
 
         if (address_book_get_by_index(book, i, &c) == 0)
-            printf("%3d. %20s %25s %40s %20s\n", i, c.name, c.surname, c.email, c.number);
+            printf("%3ld. %20s %25s %40s %20s\n", i, c.name, c.surname, c.email, c.number);
     }
 
     if (n == 0)
-        printf("~ Address book is empty ~\n");
+        printf("~ Address list is empty ~\n");
 }
 
-void ui_address_book_add(struct AddressNode **book)
+void ui_address_book_add(struct AddressList *book)
 {
     struct Contact c = {0};
     if (ui_create_contact_from_input(&c)) {
@@ -149,15 +149,21 @@ void ui_address_book_add(struct AddressNode **book)
     }
 }
 
-void ui_address_book_insert(struct AddressNode **book)
+void ui_address_book_insert(struct AddressList *book)
 {
-    int ind = 0;
-    if (ui_read_int_persistent("Insert at #: ", &ind)) {
+    int tmp;
+    if (ui_read_int_persistent("Insert at #: ", &tmp)) {
+        size_t ind = (size_t)tmp;
+        if (ind < 1 || ind > address_list_size(book) + 1) {
+            printf("Out of range index, discarding!");
+            return;
+        }
         struct Contact c = {0};
         if (ui_create_contact_from_input(&c)) {
-            address_book_insert(book, ind, &c);
-            printf("Contact inserted at #%d\n", ind);
-            book_modified = 1;
+            if (address_book_insert(book, ind, &c) == 0) {
+                printf("Contact inserted at #%lu\n", ind);
+                book_modified = 1;
+            }
         } else {
             printf("Invalid contact, discarding!");
         }
@@ -166,16 +172,17 @@ void ui_address_book_insert(struct AddressNode **book)
     }
 }
 
-void ui_address_book_remove(struct AddressNode **book)
+void ui_address_book_remove(struct AddressList *book)
 {
-    int ind = 0;
-    if (ui_read_int_persistent("Remove address #", &ind)) {
+    int tmp = 0;
+    if (ui_read_int_persistent("Remove address #", &tmp)) {
+        size_t ind = (size_t)tmp;
         address_book_remove(book, ind);
         book_modified = 1;
     }
 }
 
-void ui_address_book_print_by_selector(struct AddressNode *book)
+void ui_address_book_print_by_selector(struct AddressList *book)
 {
     printf("Find first by: ");
     for (int i = 0; i < SEARCH_FIELD_COUNT - 1; i++)
@@ -198,12 +205,12 @@ void ui_address_book_print_by_selector(struct AddressNode *book)
             case SEARCH_BY_NUMBER:
                 printf("%s search phrase:\n> ", search_field_str[cmd]);                
                 if (safe_fgets(search_str, sizeof(search_str), stdin)) {
-                    struct AddressNode *book_match = NULL;
-                    if (address_book_get_by(book, search_str, cmd, &book_match) == 0)
-                        ui_print_address_book(book_match);
+                    struct AddressList *list_match = address_book_create();
+                    if (address_book_get_by(book, search_str, cmd, list_match) == 0)
+                        ui_print_address_book(list_match);
                     else
                         printf("No contacts found\n");
-                    address_book_free(&book_match);
+                    address_book_destroy(&list_match);
                 }
                 break;
             default:
@@ -212,11 +219,12 @@ void ui_address_book_print_by_selector(struct AddressNode *book)
     }
 }
 
-void ui_address_book_print_by_index(struct AddressNode *book)
+void ui_address_book_print_by_index(struct AddressList *book)
 {
-    int ind;
-    if (ui_read_int_persistent("Print address by index #", &ind))
+    int tmp;
+    if (ui_read_int_persistent("Print address by index #", &tmp))
     {
+        size_t ind = (int)tmp;
         struct Contact contact = {0};
         if (address_book_get_by_index(book, ind, &contact) == 0)
             ui_print_contact(&contact);
@@ -225,20 +233,22 @@ void ui_address_book_print_by_index(struct AddressNode *book)
     }
 }
 
-void ui_address_book_load(struct AddressNode **book, const char *filename)
+void ui_address_book_load(struct AddressList *book, const char *filename)
 {
-    if (ui_prompt_yes_no("This will discard current address book. Continue?")) {
-        address_book_free(book);
-        address_book_load(book, filename);
+    if (ui_prompt_yes_no("This will discard current address list. Continue?")) {
+        address_book_clear(book);
+        if (address_book_load(book, filename) == 0)
+            printf("Address Book Loaded %s\n", filename);
     } else {
         printf("Canceled\n");
     }
 }
 
-void ui_address_book_save(struct AddressNode *book, const char *filename)
+void ui_address_book_save(struct AddressList *book, const char *filename)
 {
     if (ui_prompt_yes_no("Overwrite current file?")) {
-        address_book_save(book, filename);
+        if (address_book_save(book, filename) == 0)
+            printf("Address Book Saved %s\n", filename);
     } else {
         printf("Canceled\n");
     }

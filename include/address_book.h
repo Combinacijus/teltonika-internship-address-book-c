@@ -14,14 +14,17 @@ enum SearchField {
 
 extern const char *search_field_str[SEARCH_FIELD_COUNT];
 
-int address_book_add(struct AddressNode **book, const struct Contact *contact);
-int address_book_insert(struct AddressNode **book, const int ind, const struct Contact *contact);
-int address_book_remove(struct AddressNode **book, const int ind);
-int address_book_get_by_index(const struct AddressNode *book, const int ind, struct Contact *contact);
-int address_book_get_by(const struct AddressNode *book, const char *search_str, enum SearchField search_field, struct AddressNode **book_match);
 
-int address_book_load(struct AddressNode **book, const char *filename);
-int address_book_save(const struct AddressNode *book, const char *filename);
-void address_book_free(struct AddressNode **book);
+struct AddressList *address_book_create(void);
+void address_book_destroy(struct AddressList **book);
+void address_book_clear(struct AddressList *book);
+
+int address_book_add(struct AddressList *book, const struct Contact *contact);
+int address_book_insert(struct AddressList *book, const size_t ind, const struct Contact *contact);
+int address_book_remove(struct AddressList *book, const size_t ind);
+int address_book_get_by_index(const struct AddressList *book, const size_t ind, struct Contact *contact);
+int address_book_get_by(const struct AddressList *book, const char *search_str, enum SearchField search_field, struct AddressList *list_match);
+int address_book_load(struct AddressList *book, const char *filename);
+int address_book_save(const struct AddressList *book, const char *filename);
 
 #endif // ADDRESS_BOOK_H

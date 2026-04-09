@@ -15,54 +15,67 @@ const char *search_field_str[SEARCH_FIELD_COUNT] = {
     "Number"
 };
 
-int address_book_add(struct AddressNode **book, const struct Contact *contact)
+struct AddressList *address_book_create(void)
+{
+    return address_list_create();
+}
+
+void address_book_destroy(struct AddressList **list)
+{
+    address_list_destroy(list);
+}
+
+void address_book_clear(struct AddressList *list)
+{
+    address_list_clear(list);
+}
+
+int address_book_add(struct AddressList *list, const struct Contact *contact)
 {
     if (!is_contact_valid(contact)) {
         errno = EINVAL;
         return -1;
     }
-    return list_add(book, contact);
+    return address_list_add(list, contact);
 }
 
-int address_book_insert(struct AddressNode **book, int ind,
-                        const struct Contact *contact)
+int address_book_insert(struct AddressList *list, size_t ind, const struct Contact *contact)
 {
     if (!is_contact_valid(contact)) {
         errno = EINVAL;
         return -1;
     }
-
-    return list_insert(book, ind, contact);
+    return address_list_insert(list, ind, contact);
 }
 
-int address_book_remove(struct AddressNode **book, const int ind)
+int address_book_remove(struct AddressList *list, const size_t ind)
 {
-    return list_remove(book, ind);
+    return address_list_remove(list, ind);
 }
 
-int address_book_get_by_index(const struct AddressNode *book, const int ind, struct Contact *contact)
+int address_book_get_by_index(const struct AddressList *list, const size_t ind, struct Contact *contact)
 {
-    return list_get_by_index(book, ind, contact);
+    return address_list_get_by_index(list, ind, contact);
 }
 
 
-int address_book_get_by(const struct AddressNode *book,
+int address_book_get_by(const struct AddressList *list,
                         const char *search_str,
                         enum SearchField search_field,
-                        struct AddressNode **book_match)
+                        struct AddressList *list_match)
 {
-    if (!search_str || !book_match) {
+    if (!search_str || !list_match) {
         errno = EINVAL;
         return -1;
     }
 
-    int count = list_size(book);
+    size_t count = address_list_size(list);
     int found = 0;
 
-    for (int i = 1; i <= count; i++) {
+    for (size_t i = 1; i <= count; i++) {
         struct Contact c;
 
-        if (list_get_by_index(book, i, &c) < 0)
+        if (address_list_get_by_index(list, i, &c) < 0)
             continue;
 
         const char *field_str = NULL;
@@ -85,7 +98,7 @@ int address_book_get_by(const struct AddressNode *book,
         }
 
         if (field_str && strstr(field_str, search_str)) {
-            if (list_add(book_match, &c) < 0)
+            if (address_list_add(list_match, &c) < 0)
                 return -1;   /* errno propagated */
             found = 1;
         }
@@ -98,10 +111,9 @@ int address_book_get_by(const struct AddressNode *book,
     return 0;
 }
 
-
-int address_book_load(struct AddressNode **book, const char *filename)
+int address_book_load(struct AddressList *list, const char *filename)
 {
-    if (!book || !filename) {
+    if (!list || !filename) {
         errno = EINVAL;
         return -1;
     }
@@ -115,7 +127,7 @@ int address_book_load(struct AddressNode **book, const char *filename)
 
     FILE *fp = fopen(filepath, "r");
     if (!fp) {
-        perror(filepath);
+        // perror(filepath);
         return -1;
     }
 
@@ -127,11 +139,10 @@ int address_book_load(struct AddressNode **book, const char *filename)
         if (!strchr(buf, '\n')) {
             int ch;
             while ((ch = getc(fp)) != '\n' && ch != EOF);
-            fprintf(stderr, "Failed to read csv line #%d\n", i);
+            // fprintf(stderr, "Failed to read csv line #%d\n", i);
             continue;
         }
 
-        // printf("BUF: %s", buf);
         char *name = strtok(buf, CSV_DELIM);
         char *surname = strtok(NULL, CSV_DELIM);
         char *email = strtok(NULL, CSV_DELIM);
@@ -142,7 +153,7 @@ int address_book_load(struct AddressNode **book, const char *filename)
         }
 
         if (!name || !surname || !email || !number) {
-            fprintf(stderr, "Malformed csv line #%d\n", i);
+            // fprintf(stderr, "Malformed csv line #%d\n", i);
             continue;
         }
 
@@ -152,7 +163,7 @@ int address_book_load(struct AddressNode **book, const char *filename)
             return -1;
         }
 
-        if (address_book_add(book, &c) < 0) {
+        if (address_book_add(list, &c) < 0) {
             fclose(fp);
             return -1;
         }
@@ -161,12 +172,11 @@ int address_book_load(struct AddressNode **book, const char *filename)
             break;
     }
 
-    printf("Address Book Loaded %s\n", filepath);
     fclose(fp);
     return 0;
 }
 
-int address_book_save(const struct AddressNode *book, const char *filename)
+int address_book_save(const struct AddressList *list, const char *filename)
 {
     if (!filename) {
         errno = EINVAL;
@@ -182,28 +192,21 @@ int address_book_save(const struct AddressNode *book, const char *filename)
 
     FILE *fp = fopen(filepath, "w");
     if (!fp) {
-        perror(filepath);
+        // perror(filepath);
         return -1;
     }
 
-    int n = list_size(book);
-    for (int i = 1; i <= n; i++) {
+    size_t n = address_list_size(list);
+    for (size_t i = 1; i <= n; i++) {
         struct Contact c;
 
-        if (address_book_get_by_index(book, i, &c) < 0) {
+        if (address_book_get_by_index(list, i, &c) < 0) {
             fclose(fp);
             return -1;
         }
-
         fprintf(fp, "%s,%s,%s,%s\n", c.name, c.surname, c.email, c.number);
     }
 
-    printf("Address Book Saved %s\n", filepath);
     fclose(fp);
     return 0;
-}
-
-void address_book_free(struct AddressNode **book)
-{
-    list_free(book);
 }

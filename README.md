@@ -7,13 +7,13 @@ ln -s "$(pwd)/data/addresses.csv" ~/addresses.csv
 ## Build and run
 
 ```bash
-make all && ./bin/addressbook
+make all && ./build/bin/addressbook
 ```
 
 ## Vagrind
 
 ```bash
-make all && valgrind --leak-check=full --track-fds=yes ./bin/addressbook
+make all && valgrind --leak-check=full --track-fds=yes ./build/bin/addressbook
 ```
 
 ## Signals

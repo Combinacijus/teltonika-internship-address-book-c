@@ -2,14 +2,20 @@
 #define ADDRESS_LIST_H
 
 #include "contact.h"
+#include <stddef.h>
 
-struct AddressNode;
+struct AddressList;
 
-int list_add(struct AddressNode **book, const struct Contact *contact);
-int list_insert(struct AddressNode **book, const int ind, const struct Contact *contact);
-int list_remove(struct AddressNode **book, const int ind);
-int list_get_by_index(const struct AddressNode *book, const int ind, struct Contact *contact);
-int list_size(const struct AddressNode *book);
-void list_free(struct AddressNode **book);
+/* Index is 1-based: valid range is [1 .. size] or [1 .. size+1] for insert() */
+
+struct AddressList *address_list_create(void);
+void address_list_destroy(struct AddressList **book);
+void address_list_clear(struct AddressList *book);
+
+int address_list_add(struct AddressList *book, const struct Contact *contact);
+int address_list_insert(struct AddressList *book, size_t ind, const struct Contact *contact);
+int address_list_remove(struct AddressList *book, size_t ind);
+int address_list_get_by_index(const struct AddressList *book, size_t ind, struct Contact *out);
+size_t address_list_size(const struct AddressList *book);
 
 #endif // ADDRESS_LIST_H
