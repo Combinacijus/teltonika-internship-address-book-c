@@ -124,19 +124,18 @@ void ui_print_contact(const struct Contact *contact)
 }
 
 void ui_print_address_book(const struct AddressNode *book) {
-    int i = 0;
-    const struct AddressNode *head = book;
-    while (head) {
-        i++;
-        const struct Contact *c = &head->contact;
-        // Lithaunian letters are 2 bytes which makes padding wrong
-        printf("%3d. %20s %25s %40s %20s\n", i, c->name, c->surname, c->email, c->number);
-        head = head->next;
+    int n = list_size(book);
+    printf("n = %d\n", n);
+
+    for (int i = 1; i <= n; i++) {
+        struct Contact c;
+
+        if (address_book_get_by_index(book, i, &c) == 0)
+            printf("%3d. %20s %25s %40s %20s\n", i, c.name, c.surname, c.email, c.number);
     }
 
-    if (i == 0) {
+    if (n == 0)
         printf("~ Address book is empty ~\n");
-    }
 }
 
 void ui_address_book_add(struct AddressNode **book)

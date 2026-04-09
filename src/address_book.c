@@ -40,61 +40,64 @@ int address_book_remove(struct AddressNode **book, const int ind)
     return list_remove(book, ind);
 }
 
-int address_book_get_by_index(struct AddressNode *book, const int ind, struct Contact *contact)
+int address_book_get_by_index(const struct AddressNode *book, const int ind, struct Contact *contact)
 {
     return list_get_by_index(book, ind, contact);
 }
 
-int address_book_get_by(const struct AddressNode *book, const char *search_str, enum SearchField search_field, struct AddressNode **book_match)
+
+int address_book_get_by(const struct AddressNode *book,
+                        const char *search_str,
+                        enum SearchField search_field,
+                        struct AddressNode **book_match)
 {
-    int found = 0;
-
-    if (!book) {
-        errno = ERANGE;
-        return -1;
-    }
-
-    if (!search_str || strlen(search_str) == 0) {
+    if (!search_str || !book_match) {
         errno = EINVAL;
         return -1;
     }
 
-    const struct AddressNode *head = book;
-    while (head) {
-        const char *str = NULL;
-        switch (search_field){
+    int count = list_size(book);
+    int found = 0;
+
+    for (int i = 1; i <= count; i++) {
+        struct Contact c;
+
+        if (list_get_by_index(book, i, &c) < 0)
+            continue;
+
+        const char *field_str = NULL;
+        switch (search_field) {
             case SEARCH_BY_NAME:
-                str = head->contact.name;
+                field_str = c.name;
                 break;
             case SEARCH_BY_SURNAME:
-                str = head->contact.surname;
+                field_str = c.surname;
                 break;
             case SEARCH_BY_EMAIL:
-                str = head->contact.email;
+                field_str = c.email;
                 break;
-            case SEARCH_BY_NUMBER: 
-                str = head->contact.number;
+            case SEARCH_BY_NUMBER:
+                field_str = c.number;
                 break;
             default:
                 errno = EINVAL;
                 return -1;
         }
 
-        if (str && strstr(str, search_str))
-        {
-            list_add(book_match, &head->contact);
+        if (field_str && strstr(field_str, search_str)) {
+            if (list_add(book_match, &c) < 0)
+                return -1;   /* errno propagated */
             found = 1;
         }
-        head = head->next;
     }
 
-    if (found) {
-        return 0;
-    } else {
+    if (!found) {
         errno = ENOENT;
         return -1;
     }
+    return 0;
 }
+
 
 int address_book_load(struct AddressNode **book, const char *filename)
 {
@@ -143,16 +146,19 @@ int address_book_load(struct AddressNode **book, const char *filename)
             continue;
         }
 
-        struct Contact c = create_contact(name, surname, email, number);
+        struct Contact c;
+        if (create_contact(&c, name, surname, email, number) < 0) {
+            fclose(fp);
+            return -1;
+        }
 
         if (address_book_add(book, &c) < 0) {
             fclose(fp);
             return -1;
         }
 
-        if (feof(fp)) {
+        if (feof(fp))
             break;
-        }
     }
 
     printf("Address Book Loaded %s\n", filepath);
@@ -180,11 +186,16 @@ int address_book_save(const struct AddressNode *book, const char *filename)
         return -1;
     }
 
-    const struct AddressNode *head = book;
-    while (head) {
-        const struct Contact *c = &head->contact;
-        fprintf(fp, "%s,%s,%s,%s\n", c->name, c->surname, c->email, c->number);
-        head = head->next;
+    int n = list_size(book);
+    for (int i = 1; i <= n; i++) {
+        struct Contact c;
+
+        if (address_book_get_by_index(book, i, &c) < 0) {
+            fclose(fp);
+            return -1;
+        }
+
+        fprintf(fp, "%s,%s,%s,%s\n", c.name, c.surname, c.email, c.number);
     }
 
     printf("Address Book Saved %s\n", filepath);

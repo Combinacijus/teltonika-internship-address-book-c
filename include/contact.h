@@ -9,6 +9,6 @@ struct Contact {
 };
 
 int is_contact_valid(const struct Contact *contact);
-struct Contact create_contact(const char *name, const char *surname, const char *email, const char *number);
+int create_contact(struct Contact *contact, const char *name, const char *surname, const char *email, const char *number);
 
 #endif // CONTACT_H

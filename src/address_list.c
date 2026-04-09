@@ -2,6 +2,11 @@
 #include <errno.h>
 #include <stdlib.h>
 
+struct AddressNode {
+    struct Contact contact;
+    struct AddressNode *next;
+};
+
 int list_add(struct AddressNode **book, const struct Contact *contact)
 {
     if (!book || !contact) {
@@ -140,7 +145,7 @@ int list_remove(struct AddressNode **book, const int ind)
     return 0;
 }
 
-int list_get_by_index(struct AddressNode *book, const int ind, struct Contact *contact)
+int list_get_by_index(const struct AddressNode *book, const int ind, struct Contact *contact)
 {
     if (!book || !contact) {
         errno = EINVAL;
@@ -166,6 +171,14 @@ int list_get_by_index(struct AddressNode *book, const int ind, struct Contact *c
 
     *contact = head->contact;
     return 0;
+}
+
+int list_size(const struct AddressNode *book)
+{
+    int n = 0;
+    for (const struct AddressNode *head = book; head; head = head->next)
+        n++;
+    return n;
 }
 
 void list_free(struct AddressNode **book)

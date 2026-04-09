@@ -1,4 +1,5 @@
 #include "contact.h"
+#include <errno.h>
 #include <string.h>
 
 int is_contact_valid(const struct Contact *contact)
@@ -26,17 +27,28 @@ int is_contact_valid(const struct Contact *contact)
     return 1;
 }
 
-struct Contact create_contact(const char *name, const char *surname, const char *email, const char *number)
+int create_contact(struct Contact *contact, const char *name, const char *surname, const char *email, const char *number)
 {
-    struct Contact contact = {0};
-    strncpy(contact.name, name, sizeof(contact.name) - 1);
-    strncpy(contact.surname, surname, sizeof(contact.surname) - 1);
-    strncpy(contact.email, email, sizeof(contact.email) - 1);
-    strncpy(contact.number, number, sizeof(contact.number) - 1);
-    contact.name[sizeof(contact.name)-1] = '\0';
-    contact.surname[sizeof(contact.surname)-1] = '\0';
-    contact.email[sizeof(contact.email)-1] = '\0';
-    contact.number[sizeof(contact.number)-1] = '\0';
+    if (!contact || !name || !surname || !email || !number) {
+        errno = EINVAL;
+        return -1;
+    }
 
-    return contact;
+    memset(contact, 0, sizeof(*contact));
+
+    if (name)
+        strncpy(contact->name, name, sizeof(contact->name) - 1);
+    if (surname)
+        strncpy(contact->surname, surname, sizeof(contact->surname) - 1);
+    if (email)
+        strncpy(contact->email, email, sizeof(contact->email) - 1);
+    if (number)
+        strncpy(contact->number, number, sizeof(contact->number) - 1);
+
+    contact->name[sizeof(contact->name)-1] = '\0';
+    contact->surname[sizeof(contact->surname)-1] = '\0';
+    contact->email[sizeof(contact->email)-1] = '\0';
+    contact->number[sizeof(contact->number)-1] = '\0';
+
+    return 0;
 }
